@@ -9,5 +9,5 @@ ProOnly: True
 Author: Nick Coblentz
 ShortDescription: Easily identify anomalous requests and responses by calculating their anomaly rank, and displaying the result in the request's notes section.
 EntryPoint: ApplyAnomalyRank-0.1.0.jar
-BuildCommand: ./gradlew build
+BuildCommand: ./gradlew shadowJar
 SupportedProducts: Pro
