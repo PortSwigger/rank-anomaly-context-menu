@@ -3,11 +3,11 @@ ExtensionType: 1
 Name: Rank Anomaly Context Menu
 RepoName: rank-anomaly-context-menu
 ScreenVersion: 0.0.1
-SerialVersion: 3
+SerialVersion: 4
 MinPlatformVersion: 28
 ProOnly: True
 Author: Nick Coblentz
 ShortDescription: Easily identify anomalous requests and responses by calculating their anomaly rank, and displaying the result in the request's notes section.
-EntryPoint: ApplyAnomalyRank-0.1.0.jar
+EntryPoint: ApplyAnomalyRank-0.1.0-all.jar
 BuildCommand: ./gradlew shadowJar
 SupportedProducts: Pro
