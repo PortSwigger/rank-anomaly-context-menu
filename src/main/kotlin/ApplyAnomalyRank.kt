@@ -1,5 +1,6 @@
 import burp.api.montoya.BurpExtension
 import burp.api.montoya.MontoyaApi
+import burp.api.montoya.core.ToolType
 import burp.api.montoya.http.message.HttpRequestResponse
 import burp.api.montoya.ui.contextmenu.ContextMenuEvent
 import burp.api.montoya.ui.contextmenu.ContextMenuItemsProvider
@@ -17,10 +18,12 @@ import kotlin.time.ExperimentalTime
 // Montoya Extension Examples: https://github.com/PortSwigger/burp-extensions-montoya-api-examples
 
 class ApplyAnomalyRank : BurpExtension, ContextMenuItemsProvider {
+    private var toolType: ToolType? = null
     private val requestResponses = mutableListOf<HttpRequestResponse>()
     private lateinit var api: MontoyaApi
     private lateinit var logger: MontoyaLogger
     private val applyAnomalyRankMenuItem = JMenuItem("Apply Anomaly Rank")
+    private val applyAnomalyRankFromLogerMenuItem = JMenuItem("Apply Anomaly Rank (See Extension Output For Results)")
     private val customAnomalyRankScope = CoroutineScope(Executors.newVirtualThreadPerTaskExecutor().asCoroutineDispatcher())
 
     //private val projectSettings : MyProjectSettings by lazy { MyProjectSettings() }
@@ -54,6 +57,10 @@ class ApplyAnomalyRank : BurpExtension, ContextMenuItemsProvider {
             e -> applyAnomalyRank()
         }
 
+        applyAnomalyRankFromLogerMenuItem.addActionListener {
+            e -> applyAnomalyRank()
+        }
+
         api.userInterface().registerContextMenuItemsProvider(this)
 
         api.extension().registerUnloadingHandler {
@@ -78,7 +85,11 @@ class ApplyAnomalyRank : BurpExtension, ContextMenuItemsProvider {
             val timestamp = Clock.System.now().epochSeconds
             val maxRank = rankedRequests.maxOf { it.rank() }
             val maxLength = maxRank.toString().length
+            if(toolType== ToolType.LOGGER){
+                logger.debugLog("You are seeing the results here because Logger does not allow you to set comments on Requests/Responses. This will be updated once that bug is fixed in the future. One workaround is to send the request to organizer first, then use this plugin to apply Anomaly Ranks in organizer where it can update the comments.")
 
+                logger.debugLog("Rank: Method URL Body Length")
+            }
             for (i in requestResponses.indices) {
                 //if (!isActive) break
                 ensureActive()
@@ -86,20 +97,34 @@ class ApplyAnomalyRank : BurpExtension, ContextMenuItemsProvider {
                 if (i < rankedRequests.size) {
                     val floatRank = rankedRequests[i].rank()
 
-
-                    requestResponses[i].annotations()
-                        .setNotes("Anom Rank $timestamp: ${String.format("%0${maxLength}d", floatRank)}")
+                    if(toolType== ToolType.LOGGER){
+                        val request = rankedRequests[i].requestResponse().request()
+                        logger.debugLog("${String.format("%0${maxLength}d", floatRank)}: ${request.method()} ${request.url()} ${request.body().length()}")
+                    }
+                    else {
+                        requestResponses[i].annotations()
+                            .setNotes("Rank: ${String.format("%0${maxLength}d", floatRank)}")
+                    }
                 }
             }
         }
     }
 
     override fun provideMenuItems(event: ContextMenuEvent?): List<Component?> {
+        requestResponses.clear()
+        toolType = null
         event?.let { nonNullEvent ->
+            toolType = nonNullEvent.toolType()
             event.selectedRequestResponses().let { selectedRequestResponse ->
-                requestResponses.clear()
-                requestResponses.addAll(selectedRequestResponse)
-                return listOf(applyAnomalyRankMenuItem)
+                if(selectedRequestResponse.size>1) {
+                    requestResponses.addAll(selectedRequestResponse)
+                    return if(toolType == ToolType.LOGGER) {
+                        listOf(applyAnomalyRankFromLogerMenuItem)
+                    }
+                    else {
+                        listOf(applyAnomalyRankMenuItem)
+                    }
+                }
             }
         }
 
