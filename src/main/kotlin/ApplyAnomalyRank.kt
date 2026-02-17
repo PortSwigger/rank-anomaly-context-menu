@@ -90,6 +90,7 @@ class ApplyAnomalyRank : BurpExtension, ContextMenuItemsProvider {
 
                 logger.debugLog("Rank: Method URL Body Length")
             }
+            // trigger git
             for (i in requestResponses.indices) {
                 //if (!isActive) break
                 ensureActive()
